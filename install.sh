@@ -103,6 +103,9 @@ except Exception:
     ok = False
 try:
     import cairo  # noqa: F401
+    # `import cairo` passa só com python3-cairo; a ponte gi<->cairo
+    # (python3-gi-cairo) é outro pacote e sem ela o overlay fica preto.
+    gi.require_foreign("cairo")
 except Exception:
     ok = False
 sys.exit(0 if ok else 1)

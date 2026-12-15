@@ -373,7 +373,7 @@ Bash, `set -euo pipefail`, sem root, suporta `curl -fsSL .../install.sh | bash`.
 ```
 1. guards: Linux, bash, não-root, python3 >= 3.10
 2. detecta sessão; avisa (não aborta) se não for Wayland+GNOME
-3. checa deps (import gi/cairo/Gtk4/Adw); faltando → oferece
+3. checa deps (import gi/cairo/Gtk4/Adw + gi.require_foreign("cairo")); faltando → oferece
    sudo apt install python3-gi python3-gi-cairo gir1.2-gtk-4.0 gir1.2-adw-1 gir1.2-glib-2.0
    (--yes roda sem perguntar; nunca silencioso por default)
 4. destino ~/.local/share/takeshot: rsync/symlink (--dev) se local, git clone/pull se via curl
@@ -419,6 +419,7 @@ verdade fica para depois. Ícone `-symbolic.svg` fora do v1.
 | Bus name preso por instância zumbi | `--standalone`, `--replace`, `doctor` mostrando PID+exe do dono |
 | Divergência tela vs. arquivo salvo | Um único `render()` Cairo compartilhado entre tela e export |
 | Flash de tela antes do overlay abrir | Não mitigável — é o GNOME Shell reagindo ao `Screenshot()` do portal; `flash` só existe na API interna (allowlist), o portal público não expõe essa opção. Confirmado nesta máquina: `gdbus introspect ...org.gnome.Shell/Screenshot` mostra `flash` só em `Screenshot`/`ScreenshotArea`/`ScreenshotWindow` (interno), nunca em `org.freedesktop.portal.Screenshot`. `enable-animations=false` é a única alavanca, mas desliga todas as animações do Shell — decisão consciente de não aplicar |
+| Overlay todo preto em todos os monitores (captura salva sai certa) | Falta `python3-gi-cairo`: `import cairo` passa só com `python3-cairo`, mas sem `gi._gi_cairo` o `append_cairo()` do canvas lança `TypeError: Couldn't find foreign struct converter for 'cairo.Context'` a cada frame. `doctor` e `install.sh` testam `gi.require_foreign("cairo")`, não só `import cairo`. Confirmado nesta máquina em 2026-12-15 (Ubuntu 26.04 sem o pacote) |
 | Atalho "para de funcionar" a cada boot (`AccessDenied` no caminho quente, sem janela focada pra ancorar o diálogo — §2.4) | `capture/controller.py` cai automaticamente pro fluxo de janela auxiliar focada quando o caminho quente falha, em vez de desistir. Confirmado em produção 2026-08-11 via `journalctl --user`: erro real era `Only the focused app is allowed to show a system access dialog`, não PATH nem autostart (ambos verificados corretos) |
 
 ## 10. Ordem de implementação sugerida

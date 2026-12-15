@@ -64,7 +64,23 @@ def _check_versions() -> list[Check]:
         checks.append(Check(OK, "pycairo", "presente"))
     except ImportError as exc:
         checks.append(Check(ERR, "pycairo", str(exc)))
+    checks.append(_check_gi_cairo())
     return checks
+
+
+def _check_gi_cairo() -> Check:
+    """Ponte PyGObject <-> pycairo (pacote `python3-gi-cairo`).
+
+    `import cairo` passar não basta: sem o módulo `gi._gi_cairo`, o
+    `Gtk.Snapshot.append_cairo()` do overlay lança `TypeError: Couldn't find
+    foreign struct converter for 'cairo.Context'` a cada frame e todas as
+    telas ficam pretas durante a captura — a imagem capturada em si sai certa.
+    """
+    try:
+        gi.require_foreign("cairo")
+    except ImportError as exc:
+        return Check(ERR, "integração gi-cairo", f"ausente ({exc}) — overlay fica preto; instale python3-gi-cairo")
+    return Check(OK, "integração gi-cairo", "presente")
 
 
 def _portal_call(bus: Gio.DBusConnection, iface: str, method: str, args=None, timeout=2000):
