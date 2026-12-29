@@ -41,6 +41,12 @@ class OverlayCanvas(Gtk.Widget):
         self.set_can_target(True)
         self.set_focusable(True)
 
+    def release(self) -> None:
+        """Solta a captura e a sessão; daqui em diante não há mais o que desenhar."""
+        self.capture = None
+        self.document = None
+        self.session = None
+
     def do_measure(self, orientation, for_size):
         if orientation == Gtk.Orientation.HORIZONTAL:
             size = int(self.monitor_geometry.width)
@@ -51,7 +57,7 @@ class OverlayCanvas(Gtk.Widget):
     def do_snapshot(self, snapshot: Gtk.Snapshot) -> None:
         width = self.get_width()
         height = self.get_height()
-        if width <= 0 or height <= 0:
+        if width <= 0 or height <= 0 or self.capture is None:
             return
         rect = Graphene.Rect()
         rect.init(0, 0, width, height)

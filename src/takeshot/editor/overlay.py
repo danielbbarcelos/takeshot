@@ -158,6 +158,18 @@ class OverlayWindow(Gtk.Window):
         self.fullscreen_on_monitor(self.monitor)
         self.present()
 
+    def release(self) -> None:
+        """Fecha a janela e solta a captura.
+
+        O `destroy()` não basta: os sinais ligados a métodos desta janela formam um
+        ciclo com o GTK que o coletor do Python não desfaz, e cada captura fechada
+        deixaria a imagem da tela inteira na memória do daemon."""
+        self._drag_start_local = None
+        self.destroy()
+        self._floating.clear()
+        self.session = None
+        self.canvas.release()
+
     def contains_global_point(self, p: Point) -> bool:
         mg = self.monitor_geometry
         return mg.x <= p.x <= mg.x2 and mg.y <= p.y <= mg.y2
@@ -195,6 +207,8 @@ class OverlayWindow(Gtk.Window):
         return Point(x + self.monitor_geometry.x, y + self.monitor_geometry.y)
 
     def _on_drag_begin(self, _gesture, start_x, start_y) -> None:
+        if self.session is None:
+            return
         self._drag_start_local = Point(start_x, start_y)
         self.session.on_drag_begin(self._to_global(start_x, start_y))
 
@@ -212,11 +226,11 @@ class OverlayWindow(Gtk.Window):
         self.session.on_drag_end(p)
 
     def _on_click_pressed(self, _gesture, n_press, _x, _y) -> None:
-        if n_press == 2:
+        if n_press == 2 and self.session is not None:
             self.session.on_confirm()
 
     def _on_key_pressed(self, _controller, keyval, _keycode, state) -> bool:
-        return self.session.on_key(keyval, state)
+        return self.session is not None and self.session.on_key(keyval, state)
 
 
 class OverlaySession:
@@ -767,4 +781,10 @@ class OverlaySession:
 
     def _close_all(self) -> None:
         for w in self.windows:
-            w.destroy()
+            w.release()
+        self.windows.clear()
+        self._active_window = None
+        self._toolbar_window = None
+        self.toolbar = None
+        self.tool = None
+        self.capture = None
